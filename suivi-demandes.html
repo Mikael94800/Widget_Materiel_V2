@@ -191,6 +191,12 @@ function normaliserListe(v){
 function contientReference(liste,id){return normaliserListe(liste).some(v=>Number(v)===Number(id));}
 function dateSecondes(v){return new Date(v).getTime()/1000;}
 function afficherDate(v){return v==null||v===""?"Non renseigné":new Date(Number(v)*1000).toLocaleString("fr-FR");}
+function mentionUtilisateur(u){
+  if(!u)return "@utilisateur";
+  const email=String(u.Email||"").trim();
+  if(email&&email.includes("@"))return "@"+email.split("@")[0].toLowerCase();
+  return "@"+String(u.NomComplet||"utilisateur").trim().toLowerCase().replace(/\s+/g,".");
+}
 function nomUtilisateur(id){const u=utilisateurs.find(x=>Number(x.id)===Number(id));return u?(u.NomComplet||u.Email||`Agent n° ${id}`):(id?`Agent n° ${id}`:"Inconnu");}
 function serviceUtilisateur(){return currentUserRecord?currentUserRecord.Service:null;}
 function materielParId(id){return materiels.find(m=>Number(m.id)===Number(id));}
@@ -345,23 +351,28 @@ function construireCourrielsReferents(demande,lignesCreees){
       return "- "+Number(l.Quantite||0)+" × "+(m?m.Materiel:"Matériel inconnu");
     }).join("\n");
     const sujet="Nouvelle demande de prêt de matériel — "+(demande.IdDemande||"Demande");
-    const nomsReferents=referents.map(r=>r.NomComplet||r.Email).join(", ");
+    const nomsReferents=referents.map(mentionUtilisateur).join(", ");
     const corps=[
-      "Bonjour,",
+      "Bonjour "+nomsReferents+",",
       "",
-      "Une nouvelle demande de prêt concerne le matériel de votre service.",
+      "Une nouvelle demande de prêt de matériel vous est adressée.",
       "",
-      "Demandeur : "+(currentUserRecord.NomComplet||currentUserRecord.Email||""),
+      "Demandeur : "+mentionUtilisateur(currentUserRecord),
       "Service du demandeur : "+(currentUserRecord.Service||"non renseigné"),
+      "",
       "Référence : "+(demande.IdDemande||""),
       "Période : du "+afficherDate(demande.DebutPret)+" au "+afficherDate(demande.FinPret),
       "Motif : "+(demande.DetailsDemande||"Non renseigné"),
       "",
-      "Matériel relevant de votre service :",
+      "Matériel demandé auprès du service "+service+" :",
       materielsMessage,
       "",
-      "Référents du service : "+nomsReferents,
-      "Merci de vous coordonner pour traiter cette demande."
+      "Pour consulter la demande et la traiter dans Grist :",
+      "https://grist.numerique.gouv.fr/o/docs/i1DsUdzBZbwh/Materiel/p/7",
+      "",
+      "Merci de vous coordonner pour traiter cette demande.",
+      "",
+      "Cordialement,"
     ].join("\n");
     return {service,referents,sujet,corps};
   }).filter(Boolean);
