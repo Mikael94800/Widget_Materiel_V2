@@ -426,7 +426,7 @@ function ajouterLienCourrielValidation(zone,d,l){
     return;
   }
   const lien=document.createElement("a");
-  lien.href="mailto:"+encodeURIComponent(courriel.email).replace(/%40/gi,"@")+"?subject="+encodeURIComponent(courriel.sujet)+"&body="+encodeURIComponent(courriel.corps);
+  lien.href="mailto:"+encodeURIComponent(courriel.email).replace(/%40/gi,"@")+"?subject="+encodeURIComponent(courriel.sujet)+"&body="+encodeURIComponent(courriel.corps).replace(/%0A/g,"%0D%0A");
   lien.textContent="Préparer le courriel au demandeur";
   lien.style.display="inline-block";lien.style.margin="5px 8px 5px 0";lien.style.padding="9px 12px";
   lien.style.borderRadius="7px";lien.style.background="#3459dc";lien.style.color="#fff";
