@@ -372,7 +372,8 @@ function construireCourrielValidation(d,l){
   const m=materielParId(l.Materiel);
   const service=l.ServicePreteur||(m&&m.ServicePreteur);
   if(!d||!service)return null;
-  const demandeur=utilisateurs.find(u=>Number(u.id)===Number(d.Demandeur));
+  const idDemandeur=(l&&l.Demandeur!=null)?l.Demandeur:d.Demandeur;
+  const demandeur=utilisateurs.find(u=>Number(u.id)===Number(idDemandeur));
   if(!demandeur||!String(demandeur.Email||"").trim())return null;
   const referents=utilisateurs.filter(u=>u.ReferentMateriel===true&&u.Service===service&&String(u.Email||"").trim())
     .sort((a,b)=>(a.NomComplet||"").localeCompare(b.NomComplet||"","fr"));
@@ -408,7 +409,13 @@ function construireCourrielValidation(d,l){
 }
 function ajouterLienCourrielValidation(zone,d,l){
   const courriel=construireCourrielValidation(d,l);
-  if(!courriel)return;
+  if(!courriel){
+    const info=document.createElement("span");
+    info.textContent="Courriel non disponible : vérifiez l’adresse e-mail du demandeur dans Utilisateurs.";
+    info.style.color="#9a5b00";info.style.fontSize="0.9em";
+    zone.appendChild(info);
+    return;
+  }
   const lien=document.createElement("a");
   lien.href="mailto:"+encodeURIComponent(courriel.email).replace(/%40/gi,"@")+"?subject="+encodeURIComponent(courriel.sujet)+"&body="+encodeURIComponent(courriel.corps);
   lien.textContent="Préparer le courriel au demandeur";
