@@ -247,6 +247,12 @@ function normaliserListe(v){
 function contientReference(liste,id){return normaliserListe(liste).some(v=>Number(v)===Number(id));}
 function dateSecondes(v){return new Date(v).getTime()/1000;}
 function afficherDate(v){return v==null||v===""?"Non renseigné":new Date(Number(v)*1000).toLocaleString("fr-FR");}
+function mentionUtilisateur(u){
+  if(!u)return "@utilisateur";
+  const email=String(u.Email||"").trim();
+  if(email&&email.includes("@"))return "@"+email.split("@")[0].toLowerCase();
+  return "@"+String(u.NomComplet||"utilisateur").trim().toLowerCase().replace(/\s+/g,".");
+}
 function nomUtilisateur(id){const u=utilisateurs.find(x=>Number(x.id)===Number(id));return u?(u.NomComplet||u.Email||`Agent n° ${id}`):(id?`Agent n° ${id}`:"Inconnu");}
 function serviceUtilisateur(){return currentUserRecord?currentUserRecord.Service:null;}
 function materielParId(id){return materiels.find(m=>Number(m.id)===Number(id));}
@@ -386,22 +392,25 @@ function construireCourrielValidation(d,l){
     const mx=materielParId(x.Materiel);
     return "- "+Number(x.Quantite||0)+" × "+(mx?mx.Materiel:"Matériel inconnu");
   }).join("\n");
-  const nomsReferents=referents.length?referents.map(r=>r.NomComplet||r.Email).join(", "):"l'équipe référente du service "+service;
-  const valideur=currentUserRecord.NomComplet||currentUserRecord.Email||"le référent matériel";
+  const nomsReferents=referents.length?referents.map(mentionUtilisateur).join(", "):"l'équipe référente du service "+service;
+  const valideur=mentionUtilisateur(currentUserRecord);
   const sujet="Validation de votre demande de prêt — "+(d.IdDemande||"Demande");
   const corps=[
-    "Bonjour "+(demandeur.NomComplet||""),
+    "Bonjour "+mentionUtilisateur(demandeur)+",",
     "",
     "Votre demande de prêt de matériel a été validée par "+valideur+".",
     "",
     "Référence : "+(d.IdDemande||""),
+    "",
     "Période : du "+afficherDate(d.DebutPret)+" au "+afficherDate(d.FinPret),
     "",
     "Matériel validé auprès du service "+service+" :",
     listeMateriels||("- "+(m?m.Materiel:"Matériel concerné")+" — quantité "+Number(l.Quantite||0)),
     "",
-    "Pour déterminer les conditions de remise du matériel, veuillez vous rapprocher de :",
-    nomsReferents+".",
+    "Pour déterminer les conditions de remise du matériel, veuillez vous rapprocher de : "+nomsReferents+".",
+    "",
+    "Pour consulter le suivi de votre demande dans Grist :",
+    "https://grist.numerique.gouv.fr/o/docs/i1DsUdzBZbwh/Materiel/p/5",
     "",
     "Cordialement,"
   ].join("\n");
