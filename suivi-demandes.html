@@ -324,6 +324,79 @@ function marquerZoneIncomplete(id){
 function effacerZoneIncomplete(id){
  const el=$(id);if(!el)return;el.classList.remove("zone-incomplete");if(el.nextElementSibling?.classList.contains("zone-error-note"))el.nextElementSibling.remove();
 }
+function construireCourrielsReferents(demande,lignesCreees){
+  const groupes=new Map();
+  lignesCreees.forEach(l=>{
+    const m=materielParId(l.Materiel);
+    const servicePreteur=l.ServicePreteur||(m&&m.ServicePreteur);
+    normaliserListe(l.ReferentMateriel).forEach(id=>{
+      const referent=utilisateurs.find(u=>
+        Number(u.id)===Number(id)&&
+        u.ReferentMateriel===true&&
+        Boolean(servicePreteur)&&
+        u.Service===servicePreteur&&
+        String(u.Email||"").trim()
+      );
+      if(!referent)return;
+      if(!groupes.has(Number(referent.id)))groupes.set(Number(referent.id),{referent,lignes:[]});
+      groupes.get(Number(referent.id)).lignes.push(l);
+    });
+  });
+  return [...groupes.values()].map(g=>{
+    const materielsMessage=g.lignes.map(l=>{
+      const m=materielParId(l.Materiel);
+      return "- "+Number(l.Quantite||0)+" × "+(m?m.Materiel:"Matériel inconnu");
+    }).join("\n");
+    const sujet="Nouvelle demande de prêt de matériel — "+(demande.IdDemande||"Demande");
+    const corps=[
+      "Bonjour "+(g.referent.NomComplet||""),
+      "",
+      "Une nouvelle demande de prêt concerne le matériel de votre service.",
+      "",
+      "Demandeur : "+(currentUserRecord.NomComplet||currentUserRecord.Email||""),
+      "Service du demandeur : "+(currentUserRecord.Service||"non renseigné"),
+      "Référence : "+(demande.IdDemande||""),
+      "Période : du "+afficherDate(demande.DebutPret)+" au "+afficherDate(demande.FinPret),
+      "Motif : "+(demande.DetailsDemande||"Non renseigné"),
+      "",
+      "Matériel relevant de votre périmètre :",
+      materielsMessage,
+      "",
+      "Merci de consulter le widget de gestion des prêts pour traiter cette demande."
+    ].join("\n");
+    return {referent:g.referent,sujet,corps};
+  }).sort((a,b)=>(a.referent.NomComplet||"").localeCompare(b.referent.NomComplet||"","fr"));
+}
+function afficherBoutonsCourrielsReferents(demande,lignesCreees){
+  const courriels=construireCourrielsReferents(demande,lignesCreees);
+  const zone=$("message");
+  if(!courriels.length){
+    const note=document.createElement("p");
+    note.className="small";
+    note.textContent="Aucun référent avec une adresse électronique exploitable n'a été identifié pour les matériels de cette demande. Vérifiez les affectations dans MATERIEL / SUIVI_DEMANDES et les adresses de la table Utilisateurs.";
+    zone.appendChild(note);
+    return;
+  }
+  const intro=document.createElement("p");
+  intro.textContent="Préparer un courriel pour chaque référent concerné (un message distinct par service) :";
+  zone.appendChild(intro);
+  courriels.forEach(c=>{
+    const lien=document.createElement("a");
+    lien.href="mailto:"+encodeURIComponent(String(c.referent.Email).trim())+
+      "?subject="+encodeURIComponent(c.sujet)+
+      "&body="+encodeURIComponent(c.corps);
+    lien.textContent="Préparer le courriel — "+(c.referent.NomComplet||c.referent.Email);
+    lien.style.display="inline-block";
+    lien.style.margin="5px 8px 5px 0";
+    lien.style.padding="10px 14px";
+    lien.style.borderRadius="7px";
+    lien.style.background="#3459dc";
+    lien.style.color="#fff";
+    lien.style.fontWeight="bold";
+    lien.style.textDecoration="none";
+    zone.appendChild(lien);
+  });
+}
 async function envoyerDemande(){
   const msg=$("message"),btn=$("envoyer"),dt=datesFormulaire();msg.className="";msg.textContent="";
   const champsComplets=verifierChampsObligatoires(["debut","debut-heure","fin","fin-heure","details"]);
@@ -371,7 +444,11 @@ async function envoyerDemande(){
       );
     }
 
-    msg.className="ok";msg.textContent=`Demande ${fields.IdDemande} enregistrée avec ${panier.length} ligne(s) de matériel.`;panier=[];$("details").value="";$("debut").value="";$("debut").dataset.iso="";$("debut-heure").value="09:00";$("fin").value="";$("fin").dataset.iso="";$("fin-heure").value="17:00";$("materiel").value="";$("quantite").value=1;await chargerDonnees();
+    msg.className="ok";msg.textContent=`Demande ${fields.IdDemande} enregistrée avec ${panier.length} ligne(s) de matériel.`;
+    const demandeEnregistree=rowsFromGrist(await grist.docApi.fetchTable(TABLE_DEMANDES)).find(d=>Number(d.id)===Number(parentId));
+    const lignesEnregistrees=rowsFromGrist(await grist.docApi.fetchTable(TABLE_SUIVI)).filter(l=>Number(l.Demande)===Number(parentId));
+    if(demandeEnregistree)afficherBoutonsCourrielsReferents(demandeEnregistree,lignesEnregistrees);
+    panier=[];$("details").value="";$("debut").value="";$("debut").dataset.iso="";$("debut-heure").value="09:00";$("fin").value="";$("fin").dataset.iso="";$("fin-heure").value="17:00";$("materiel").value="";$("quantite").value=1;await chargerDonnees();
   }catch(e){msg.className="error";msg.textContent="Enregistrement interrompu : "+(e.message||e)+(parentId!=null?" Vérifiez les lignes de SUIVI_DEMANDES avant de relancer.":"");btn.disabled=false;}
 }
 function creerBlocTitre(titre,sous=""){const b=document.createElement("div");b.className="request";const h=document.createElement("div");h.className="request-header";const s=document.createElement("strong");s.textContent=titre;h.appendChild(s);if(sous){const small=document.createElement("span");small.className="small";small.textContent=sous;h.appendChild(small);}b.appendChild(h);return b;}
