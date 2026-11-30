@@ -368,16 +368,76 @@ function afficherDemandesATraiter(){
     const lab=document.createElement("label");lab.textContent="Observation du service prêteur";const ta=document.createElement("textarea");ta.value=l.ObservationsRetourPreteur||"";ta.onchange=()=>mettreAJourLigne(l.id,{ObservationsRetourPreteur:ta.value.trim()});b.append(lab,ta);z.appendChild(b);
   });
 }
+function construireCourrielValidation(d,l){
+  const m=materielParId(l.Materiel);
+  const service=l.ServicePreteur||(m&&m.ServicePreteur);
+  if(!d||!service)return null;
+  const demandeur=utilisateurs.find(u=>Number(u.id)===Number(d.Demandeur));
+  if(!demandeur||!String(demandeur.Email||"").trim())return null;
+  const referents=utilisateurs.filter(u=>u.ReferentMateriel===true&&u.Service===service&&String(u.Email||"").trim())
+    .sort((a,b)=>(a.NomComplet||"").localeCompare(b.NomComplet||"","fr"));
+  const lignesValidees=lignes.filter(x=>{
+    const mx=materielParId(x.Materiel);
+    const sx=x.ServicePreteur||(mx&&mx.ServicePreteur);
+    return Number(x.Demande)===Number(d.id)&&sx===service&&["Validée","Prêtée"].includes(x.StatutDemande);
+  });
+  const listeMateriels=lignesValidees.map(x=>{
+    const mx=materielParId(x.Materiel);
+    return "- "+Number(x.Quantite||0)+" × "+(mx?mx.Materiel:"Matériel inconnu");
+  }).join("\n");
+  const nomsReferents=referents.length?referents.map(r=>r.NomComplet||r.Email).join(", "):"l'équipe référente du service "+service;
+  const valideur=currentUserRecord.NomComplet||currentUserRecord.Email||"le référent matériel";
+  const sujet="Validation de votre demande de prêt — "+(d.IdDemande||"Demande");
+  const corps=[
+    "Bonjour "+(demandeur.NomComplet||""),
+    "",
+    "Votre demande de prêt de matériel a été validée par "+valideur+".",
+    "",
+    "Référence : "+(d.IdDemande||""),
+    "Période : du "+afficherDate(d.DebutPret)+" au "+afficherDate(d.FinPret),
+    "",
+    "Matériel validé auprès du service "+service+" :",
+    listeMateriels||("- "+(m?m.Materiel:"Matériel concerné")+" — quantité "+Number(l.Quantite||0)),
+    "",
+    "Pour déterminer les conditions de remise du matériel, veuillez vous rapprocher de :",
+    nomsReferents+".",
+    "",
+    "Cordialement,"
+  ].join("\n");
+  return {email:String(demandeur.Email).trim(),sujet,corps};
+}
+function ajouterLienCourrielValidation(zone,d,l){
+  const courriel=construireCourrielValidation(d,l);
+  if(!courriel)return;
+  const lien=document.createElement("a");
+  lien.href="mailto:"+encodeURIComponent(courriel.email).replace(/%40/gi,"@")+"?subject="+encodeURIComponent(courriel.sujet)+"&body="+encodeURIComponent(courriel.corps);
+  lien.textContent="Préparer le courriel au demandeur";
+  lien.style.display="inline-block";lien.style.margin="5px 8px 5px 0";lien.style.padding="9px 12px";
+  lien.style.borderRadius="7px";lien.style.background="#3459dc";lien.style.color="#fff";
+  lien.style.fontWeight="bold";lien.style.textDecoration="none";
+  zone.appendChild(lien);
+}
 function afficherPretsEnCours(){
   const z=$("prets-en-cours");z.innerHTML="";if(!currentUserRecord){z.textContent="Profil non identifié.";return;}
   const list=lignes.filter(l=>estReferentDeLigne(l)&&["Validée","Prêtée"].includes(l.StatutDemande));
   if(!list.length){z.innerHTML='<div class="empty">Aucun prêt à suivre dans votre périmètre.</div>';return;}
+  const notificationsAjoutees=new Set();
   list.forEach(l=>{
     const d=demandeParId(l.Demande),m=materielParId(l.Materiel),b=creerBlocTitre(m?m.Materiel:"Matériel inconnu",`${d?(d.IdDemande||`Demande n° ${d.id}`):"Demande"} — ${nomUtilisateur(l.Demandeur)} — ${l.StatutDemande}`);
     const head=b.querySelector(".request-header");if(head)head.append(creerBadgeStatut(l.StatutDemande));
     ajouterTexte(b,`Quantité : ${l.Quantite} | Du ${afficherDate(l.DebutPret)} au ${afficherDate(l.FinPret)}`);
     const a=document.createElement("div");a.className="actions";
-    if(l.StatutDemande==="Validée"){ajouterBouton(a,"Confirmer la remise","success",()=>modifierStatutLigne(l,"Prêtée",{DateRemise:Math.floor(Date.now()/1000)}));if(estReservationPersonnelle(l,d))ajouterBouton(a,"Annuler ma réservation","danger",()=>annulerReservationReferent(l));else ajouterBouton(a,"Annuler la validation et refuser le prêt","danger",()=>annulerValidationEtRefuser(l));}
+    if(l.StatutDemande==="Validée"){
+      ajouterBouton(a,"Confirmer la remise","success",()=>modifierStatutLigne(l,"Prêtée",{DateRemise:Math.floor(Date.now()/1000)}));
+      if(estReservationPersonnelle(l,d))ajouterBouton(a,"Annuler ma réservation","danger",()=>annulerReservationReferent(l));
+      else ajouterBouton(a,"Annuler la validation et refuser le prêt","danger",()=>annulerValidationEtRefuser(l));
+      const service=l.ServicePreteur||(m&&m.ServicePreteur);
+      const cle=d?String(d.id)+"|"+String(service):"";
+      if(d&&Number(d.Demandeur)!==Number(currentUserRecord.id)&&cle&&!notificationsAjoutees.has(cle)){
+        ajouterLienCourrielValidation(a,d,l);
+        notificationsAjoutees.add(cle);
+      }
+    }
     if(l.StatutDemande==="Prêtée"){ajouterBouton(a,"Confirmer la restitution","neutral",async()=>{if(await boiteConfirmation("Confirmer la restitution ?"))modifierStatutLigne(l,"Restituée",{DateRestitution:Math.floor(Date.now()/1000)});});}
     b.appendChild(a);const lab=document.createElement("label");lab.textContent="Observation du service prêteur";const ta=document.createElement("textarea");ta.value=l.ObservationsRetourPreteur||"";ta.onchange=()=>mettreAJourLigne(l.id,{ObservationsRetourPreteur:ta.value.trim()});b.append(lab,ta);z.appendChild(b);
   });
