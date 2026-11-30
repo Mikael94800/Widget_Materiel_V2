@@ -382,7 +382,7 @@ function afficherBoutonsCourrielsReferents(demande,lignesCreees){
   zone.appendChild(intro);
   courriels.forEach(c=>{
     const lien=document.createElement("a");
-    lien.href="mailto:"+encodeURIComponent(String(c.referent.Email).trim())+
+    lien.href="mailto:"+encodeURIComponent(String(c.referent.Email).trim()).replace(/%40/gi,"@")+
       "?subject="+encodeURIComponent(c.sujet)+
       "&body="+encodeURIComponent(c.corps);
     lien.textContent="Préparer le courriel — "+(c.referent.NomComplet||c.referent.Email);
