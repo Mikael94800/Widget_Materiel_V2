@@ -317,7 +317,7 @@ function ajouterAuPanier(){
   const m=materielParId(id);if(!m||!materielAutorisePourUtilisateur(m)){verifierFormulaire();return;}
   const old=panier.find(x=>Number(x.materielId)===id),already=old?old.quantite:0,available=stockDisponible(id,dt.debut,dt.fin);
   if(already+q>available){$("disponibilite").className="error";$("disponibilite").textContent=`Stock insuffisant : ${Math.max(0,available)} disponible(s).`;return;}
-  if(old)old.quantite+=q;else panier.push({materielId:id,quantite:q});afficherPanier();verifierFormulaire();
+  if(old)old.quantite+=q;else panier.push({materielId:id,quantite:q});afficherPanier();$("materiel").value="";$("ajouter").disabled=true;$("disponibilite").className="ok";$("disponibilite").textContent="Matériel ajouté à la demande. Vous pouvez en sélectionner un autre.";
 }
 function extraireIdAjoute(result){
   if(typeof result==="number")return result;
