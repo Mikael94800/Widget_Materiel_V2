@@ -329,27 +329,25 @@ function construireCourrielsReferents(demande,lignesCreees){
   lignesCreees.forEach(l=>{
     const m=materielParId(l.Materiel);
     const servicePreteur=l.ServicePreteur||(m&&m.ServicePreteur);
-    normaliserListe(l.ReferentMateriel).forEach(id=>{
-      const referent=utilisateurs.find(u=>
-        Number(u.id)===Number(id)&&
-        u.ReferentMateriel===true&&
-        Boolean(servicePreteur)&&
-        u.Service===servicePreteur&&
-        String(u.Email||"").trim()
-      );
-      if(!referent)return;
-      if(!groupes.has(Number(referent.id)))groupes.set(Number(referent.id),{referent,lignes:[]});
-      groupes.get(Number(referent.id)).lignes.push(l);
-    });
+    if(!servicePreteur)return;
+    if(!groupes.has(servicePreteur))groupes.set(servicePreteur,[]);
+    groupes.get(servicePreteur).push(l);
   });
-  return [...groupes.values()].map(g=>{
-    const materielsMessage=g.lignes.map(l=>{
+  return [...groupes.entries()].map(([service,lignesService])=>{
+    const referents=utilisateurs.filter(u=>
+      u.ReferentMateriel===true&&
+      u.Service===service&&
+      String(u.Email||"").trim()
+    ).sort((a,b)=>(a.NomComplet||"").localeCompare(b.NomComplet||"","fr"));
+    if(!referents.length)return null;
+    const materielsMessage=lignesService.map(l=>{
       const m=materielParId(l.Materiel);
       return "- "+Number(l.Quantite||0)+" × "+(m?m.Materiel:"Matériel inconnu");
     }).join("\n");
     const sujet="Nouvelle demande de prêt de matériel — "+(demande.IdDemande||"Demande");
+    const nomsReferents=referents.map(r=>r.NomComplet||r.Email).join(", ");
     const corps=[
-      "Bonjour "+(g.referent.NomComplet||""),
+      "Bonjour,",
       "",
       "Une nouvelle demande de prêt concerne le matériel de votre service.",
       "",
@@ -359,13 +357,14 @@ function construireCourrielsReferents(demande,lignesCreees){
       "Période : du "+afficherDate(demande.DebutPret)+" au "+afficherDate(demande.FinPret),
       "Motif : "+(demande.DetailsDemande||"Non renseigné"),
       "",
-      "Matériel relevant de votre périmètre :",
+      "Matériel relevant de votre service :",
       materielsMessage,
       "",
-      "Merci de consulter le widget de gestion des prêts pour traiter cette demande."
+      "Référents du service : "+nomsReferents,
+      "Merci de vous coordonner pour traiter cette demande."
     ].join("\n");
-    return {referent:g.referent,sujet,corps};
-  }).sort((a,b)=>(a.referent.NomComplet||"").localeCompare(b.referent.NomComplet||"","fr"));
+    return {service,referents,sujet,corps};
+  }).filter(Boolean);
 }
 function afficherBoutonsCourrielsReferents(demande,lignesCreees){
   const courriels=construireCourrielsReferents(demande,lignesCreees);
@@ -373,19 +372,20 @@ function afficherBoutonsCourrielsReferents(demande,lignesCreees){
   if(!courriels.length){
     const note=document.createElement("p");
     note.className="small";
-    note.textContent="Aucun référent avec une adresse électronique exploitable n'a été identifié pour les matériels de cette demande. Vérifiez les affectations dans MATERIEL / SUIVI_DEMANDES et les adresses de la table Utilisateurs.";
+    note.textContent="Aucun référent avec une adresse électronique exploitable n'a été identifié pour les services prêteurs de cette demande. Vérifiez la colonne Service et les adresses de la table Utilisateurs.";
     zone.appendChild(note);
     return;
   }
   const intro=document.createElement("p");
-  intro.textContent="Préparer un courriel pour chaque référent concerné (un message distinct par service) :";
+  intro.textContent="Préparer un courriel collectif pour les référents de chaque service prêteur :";
   zone.appendChild(intro);
   courriels.forEach(c=>{
     const lien=document.createElement("a");
-    lien.href="mailto:"+encodeURIComponent(String(c.referent.Email).trim()).replace(/%40/gi,"@")+
+    const destinataires=c.referents.map(r=>encodeURIComponent(String(r.Email).trim()).replace(/%40/gi,"@")).join(",");
+    lien.href="mailto:"+destinataires+
       "?subject="+encodeURIComponent(c.sujet)+
       "&body="+encodeURIComponent(c.corps);
-    lien.textContent="Préparer le courriel — "+(c.referent.NomComplet||c.referent.Email);
+    lien.textContent="Préparer le courriel — service "+c.service;
     lien.style.display="inline-block";
     lien.style.margin="5px 8px 5px 0";
     lien.style.padding="10px 14px";
