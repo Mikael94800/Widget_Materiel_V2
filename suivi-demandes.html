@@ -47,6 +47,10 @@ button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:b
 </div>
 <section class="panel">
 <h3>Nouvelle demande de prêt</h3>
+<div class="grid">
+<div class="field"><label for="filtre-categorie">Catégorie <span class="small">(facultatif)</span></label><select id="filtre-categorie"><option value="">Toutes les catégories</option></select></div>
+<div class="field"><label for="filtre-service-preteur">Service prêteur <span class="small">(facultatif)</span></label><select id="filtre-service-preteur"><option value="">Tous les services</option></select></div>
+</div>
 <div class="field"><label for="materiel">Matériel à ajouter</label><select id="materiel"><option value="">Chargement du catalogue…</option></select></div>
 <div class="grid">
 <div class="field"><label for="quantite">Quantité</label><input id="quantite" type="number" min="1" step="1" value="1"></div>
@@ -252,9 +256,24 @@ function afficherIdentite(){
   $("identity").textContent=`Connecté : ${currentUserRecord.NomComplet||currentUserRecord.Email} — Service : ${currentUserRecord.Service||"non renseigné"}`;
 }
 function afficherCatalogue(){
-  const s=$("materiel");s.innerHTML='<option value="">Choisir un matériel</option>';
-  materiels.filter(materielAutorisePourUtilisateur).forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=`${m.Materiel||"Matériel sans nom"} (stock total : ${m.Quantite??0})`;s.appendChild(o);});
-  if(s.options.length===1){const o=document.createElement("option");o.disabled=true;o.textContent="Aucun matériel n'est proposé à votre service.";s.appendChild(o);}
+  const autorises=materiels.filter(materielAutorisePourUtilisateur);
+  const categorie=$("filtre-categorie"),service=$("filtre-service-preteur"),selectMateriel=$("materiel");
+  const valeurCategorie=categorie?categorie.value:"",valeurService=service?service.value:"";
+  if(categorie){
+    categorie.innerHTML='<option value="">Toutes les catégories</option>';
+    [...new Set(autorises.map(m=>String(m.Categorie||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr")).forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;categorie.appendChild(o);});
+    if([...categorie.options].some(o=>o.value===valeurCategorie))categorie.value=valeurCategorie;
+  }
+  if(service){
+    service.innerHTML='<option value="">Tous les services</option>';
+    [...new Set(autorises.map(m=>String(m.ServicePreteur||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr")).forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;service.appendChild(o);});
+    if([...service.options].some(o=>o.value===valeurService))service.value=valeurService;
+  }
+  const filtreCategorie=categorie?categorie.value:"",filtreService=service?service.value:"";
+  const resultats=autorises.filter(m=>(!filtreCategorie||String(m.Categorie||"").trim()===filtreCategorie)&&(!filtreService||String(m.ServicePreteur||"").trim()===filtreService)).sort((a,b)=>(a.Materiel||"").localeCompare(b.Materiel||"","fr"));
+  selectMateriel.innerHTML='<option value="">Choisir un matériel</option>';
+  resultats.forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=(m.Materiel||"Matériel sans nom")+" (stock total : "+(m.Quantite??0)+")";selectMateriel.appendChild(o);});
+  if(!resultats.length){const o=document.createElement("option");o.disabled=true;o.textContent=autorises.length?"Aucun matériel ne correspond à ces filtres.":"Aucun matériel n\'est proposé à votre service.";selectMateriel.appendChild(o);}
 }
 function dateHeureEnSecondes(dateValue,timeValue){
   if(!dateValue||!timeValue)return NaN;
@@ -719,6 +738,7 @@ async function refuserSuppression(l){
   try{await grist.docApi.applyUserActions([["UpdateRecord",TABLE_SUIVI,l.id,{SuppressionDemandee:false}]]);await chargerDonnees();}
   catch(e){boiteInformation("Refus impossible.\n\n"+(e.message||e));}
 }
+["filtre-categorie","filtre-service-preteur"].forEach(id=>$(id).addEventListener("change",()=>{afficherCatalogue();verifierFormulaire();}));
 ["materiel","quantite","debut-heure","fin-heure"].forEach(id=>{$(id).addEventListener("change",verifierFormulaire);$(id).addEventListener("input",verifierFormulaire);});
 ["debut","fin"].forEach(id=>$(id).addEventListener("change",verifierFormulaire));
 installerValidationChamps(["materiel","quantite","debut","debut-heure","fin","fin-heure","details"]);
