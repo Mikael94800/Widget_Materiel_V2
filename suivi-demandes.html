@@ -409,6 +409,7 @@ function afficherBoutonsCourrielsReferents(demande,lignesCreees){
   const intro=document.createElement("p");
   intro.textContent="Préparer un courriel collectif pour les référents de chaque service prêteur :";
   zone.appendChild(intro);
+  const liensCourriels=[];
   courriels.forEach(c=>{
     const lien=document.createElement("a");
     const destinataires=c.referents.map(r=>encodeURIComponent(String(r.Email).trim()).replace(/%40/gi,"@")).join(",");
@@ -424,6 +425,12 @@ function afficherBoutonsCourrielsReferents(demande,lignesCreees){
     lien.style.color="#fff";
     lien.style.fontWeight="bold";
     lien.style.textDecoration="none";
+    lien.addEventListener("click",()=>{
+      lien.remove();
+      const liensRestants=liensCourriels.filter(x=>x.isConnected);
+      if(!liensRestants.length)intro.remove();
+    });
+    liensCourriels.push(lien);
     zone.appendChild(lien);
   });
 }
