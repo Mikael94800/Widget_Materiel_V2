@@ -395,7 +395,7 @@ function afficherBoutonsCourrielsReferents(demande,lignesCreees){
     const destinataires=c.referents.map(r=>encodeURIComponent(String(r.Email).trim()).replace(/%40/gi,"@")).join(",");
     lien.href="mailto:"+destinataires+
       "?subject="+encodeURIComponent(c.sujet)+
-      "&body="+encodeURIComponent(c.corps);
+      "&body="+encodeURIComponent(c.corps).replace(/%0A/g,"%0D%0A");
     lien.textContent="Préparer le courriel — service "+c.service;
     lien.style.display="inline-block";
     lien.style.margin="5px 8px 5px 0";
