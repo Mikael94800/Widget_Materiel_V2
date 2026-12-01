@@ -43,7 +43,7 @@ button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:b
 .reservation-form label{font-size:15px}
 #reservation-materiel{max-width:520px}
 #reservation-quantite{max-width:130px}
-.date-time-group{display:flex;gap:8px;align-items:stretch;width:270px;max-width:100%}.reservation-form .date-field{grid-column:1/-1}
+.date-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.date-pair .field{min-width:0}.date-time-group{display:flex;gap:8px;align-items:stretch;width:100%;max-width:270px}
 .date-picker-wrap{position:relative;flex:1;min-width:0}
 .date-picker-wrap>input{width:100%;max-width:none;cursor:pointer;background:#fff}
 .date-time-group>input[type="time"]{width:125px;flex:0 0 125px}
@@ -59,7 +59,7 @@ button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:b
 .date-calendar-day.selected{background:var(--blue);color:#fff}
 .date-calendar-day.today{outline:1px solid var(--blue)}
 .date-calendar-day.outside{visibility:hidden}
-@media(max-width:650px){.date-time-group{max-width:100%}.date-time-group>input[type="time"]{width:115px;flex-basis:115px}.custom-date-calendar{width:min(280px,calc(100vw - 48px))}}
+@media(max-width:650px){.date-pair{grid-template-columns:1fr}.date-time-group{max-width:270px}.date-time-group>input[type="time"]{width:115px;flex-basis:115px}.custom-date-calendar{width:min(280px,calc(100vw - 48px))}}
 @media(max-width:650px){.reservation-form .grid{grid-template-columns:1fr}}
 
 .app-dialog-overlay{position:fixed;inset:0;z-index:10000;background:rgba(18,28,45,.48);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -88,8 +88,8 @@ button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:b
 <h3>Nouvelle réservation personnelle</h3>
 <p class="small">Réservations pour votre propre utilisation du matériel de votre service. Elles sont enregistrées comme validées automatiquement.</p>
 <div class="field"><label for="reservation-materiel">Matériel à ajouter</label><select id="reservation-materiel"><option value="">Chargement…</option></select><div id="reservation-materiel-details" class="material-details">Les informations d’emplacement et d’état apparaîtront après sélection du matériel.</div></div>
-<div class="grid">
 <div class="field"><label for="reservation-quantite">Quantité</label><input id="reservation-quantite" type="number" min="1" step="1" value="1"></div>
+<div class="date-pair">
 <div class="field date-field"><label>Début du prêt</label><div class="date-time-group"><div class="date-picker-wrap" id="reservation-debut-picker"><input id="reservation-debut-date" type="text" placeholder="Choisir une date" readonly aria-label="Date de début du prêt"><div class="custom-date-calendar" hidden></div></div><input id="reservation-debut-time" type="time" aria-label="Heure de début du prêt" value="09:00"></div></div>
 <div class="field date-field"><label>Fin du prêt</label><div class="date-time-group"><div class="date-picker-wrap" id="reservation-fin-picker"><input id="reservation-fin-date" type="text" placeholder="Choisir une date" readonly aria-label="Date de fin du prêt"><div class="custom-date-calendar" hidden></div></div><input id="reservation-fin-time" type="time" aria-label="Heure de fin du prêt" value="17:00"></div></div>
 </div>
