@@ -14,7 +14,7 @@ h2{margin:0;font-size:21px}h3{font-size:20px;margin:0 0 16px}.panel{background:#
 .grid{display:grid;grid-template-columns:minmax(130px,170px) minmax(220px,270px);gap:14px;align-items:start}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}label{font-size:15px;font-weight:bold}
 input,select,textarea{width:100%;border:1px solid var(--border);border-radius:7px;padding:11px;font:inherit;background:#fff}textarea{min-height:70px;resize:vertical}
 #materiel{max-width:520px}#quantite{max-width:130px}
-.date-time-group{display:flex;gap:8px;align-items:stretch;max-width:390px}.date-picker-wrap{position:relative;flex:1;min-width:0}
+.date-time-group{display:flex;gap:8px;align-items:stretch;width:270px;max-width:100%}.date-field{grid-column:1/-1}.date-picker-wrap{position:relative;flex:1;min-width:0}
 .date-picker-wrap>input{width:100%;max-width:none;cursor:pointer;background:#fff}.date-time-group>input[type="time"]{width:125px;flex:0 0 125px}
 .custom-date-calendar{position:absolute;z-index:500;top:calc(100% + 5px);left:0;width:280px;padding:12px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(25,40,65,.18)}
 .custom-date-calendar[hidden]{display:none}.date-calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.date-calendar-head strong{text-transform:capitalize;font-size:14px}.date-calendar-head button{padding:6px 10px}
@@ -60,8 +60,8 @@ button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:b
 <div class="field"><label for="materiel">Matériel à ajouter</label><select id="materiel"><option value="">Chargement du catalogue…</option></select><div id="materiel-details" class="material-details">Les informations d’emplacement et d’état apparaîtront après sélection du matériel.</div></div>
 <div class="grid">
 <div class="field"><label for="quantite">Quantité</label><input id="quantite" type="number" min="1" step="1" value="1"></div>
-<div class="field"><label for="debut">Début du prêt</label><div class="date-time-group"><div class="date-picker-wrap" id="debut-picker"><input id="debut" type="text" readonly placeholder="Choisir une date" aria-label="Date de début"><div class="custom-date-calendar" hidden></div></div><input id="debut-heure" type="time" value="09:00" aria-label="Heure de début"></div></div>
-<div class="field"><label for="fin">Fin du prêt</label><div class="date-time-group"><div class="date-picker-wrap" id="fin-picker"><input id="fin" type="text" readonly placeholder="Choisir une date" aria-label="Date de fin"><div class="custom-date-calendar" hidden></div></div><input id="fin-heure" type="time" value="17:00" aria-label="Heure de fin"></div></div>
+<div class="field date-field"><label for="debut">Début du prêt</label><div class="date-time-group"><div class="date-picker-wrap" id="debut-picker"><input id="debut" type="text" readonly placeholder="Choisir une date" aria-label="Date de début"><div class="custom-date-calendar" hidden></div></div><input id="debut-heure" type="time" value="09:00" aria-label="Heure de début"></div></div>
+<div class="field date-field"><label for="fin">Fin du prêt</label><div class="date-time-group"><div class="date-picker-wrap" id="fin-picker"><input id="fin" type="text" readonly placeholder="Choisir une date" aria-label="Date de fin"><div class="custom-date-calendar" hidden></div></div><input id="fin-heure" type="time" value="17:00" aria-label="Heure de fin"></div></div>
 </div>
 <div class="actions"><button id="ajouter" class="neutral" type="button" disabled>Ajouter le matériel à la demande</button></div>
 <div id="disponibilite" class="info">Sélectionnez un matériel et une période.</div>
